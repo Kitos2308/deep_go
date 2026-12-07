@@ -9,17 +9,52 @@ import (
 
 func Map(data []int, action func(int) int) []int {
 	// need to implement
-	return nil
+	if data == nil {
+		var initial_result []int
+		return initial_result
+	} else if len(data) == 0 {
+		return []int{}
+	} else {
+		new_slice := make([]int, len(data))
+		for index, value := range data {
+			result := action(value)
+			new_slice[index] = result
+
+		}
+		return new_slice
+	}
 }
 
 func Filter(data []int, action func(int) bool) []int {
 	// need to implement
-	return nil
+	if data == nil {
+		var initial_result []int
+		return initial_result
+	} else if len(data) == 0 {
+		return []int{}
+	} else {
+
+		new_slice := make([]int, 0)
+		for _, value := range data {
+			result := action(value)
+			if result {
+				new_slice = append(new_slice, value)
+			}
+		}
+		return new_slice
+	}
 }
 
 func Reduce(data []int, initial int, action func(int, int) int) int {
 	// need to implement
-	return 0
+
+	accumulator := initial
+	for _, value := range data {
+		accumulator = action(accumulator, value)
+
+	}
+	return accumulator
+
 }
 
 func TestMap(t *testing.T) {
