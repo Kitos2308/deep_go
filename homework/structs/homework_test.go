@@ -12,79 +12,82 @@ type Option func(*GamePerson)
 
 func WithName(name string) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.name = name
 	}
 }
 
-func WithCoordinates(x, y, z int) func(*GamePerson) {
+func WithCoordinates(x, y, z int32) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.x = x
+		person.y = y
+		person.z = z
 	}
 }
 
-func WithGold(gold int) func(*GamePerson) {
+func WithGold(gold uint32) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.gold = gold
 	}
 }
 
-func WithMana(mana int) func(*GamePerson) {
+func WithMana(mana uint16) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.mana = mana
 	}
 }
 
-func WithHealth(health int) func(*GamePerson) {
+func WithHealth(health uint16) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.health = health
 	}
 }
 
-func WithRespect(respect int) func(*GamePerson) {
+func WithRespect(respect uint8) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.respect = respect
 	}
 }
 
-func WithStrength(strength int) func(*GamePerson) {
+func WithStrength(strength uint8) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.strength = strength
 	}
 }
 
-func WithExperience(experience int) func(*GamePerson) {
+func WithExperience(experience uint8) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.experience = experience
 	}
 }
 
-func WithLevel(level int) func(*GamePerson) {
+func WithLevel(level uint8) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.level = level
 	}
 }
 
 func WithHouse() func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.withHouse = true
 	}
 }
 
 func WithGun() func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.withGun = true
+
 	}
 }
 
 func WithFamily() func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.withFamily = true
 	}
 }
 
-func WithType(personType int) func(*GamePerson) {
+func WithType(personType uint8) func(*GamePerson) {
 	return func(person *GamePerson) {
-		// need to implement
+		person.personType = personType
 	}
 }
 
@@ -95,102 +98,115 @@ const (
 )
 
 type GamePerson struct {
-	// need to implement
+	name string
+
+	x          int32
+	y          int32
+	z          int32
+	gold       uint32
+	mana       uint16
+	health     uint16
+	respect    uint8
+	strength   uint8
+	experience uint8
+	level      uint8
+
+	personType uint8
+
+	withGun    bool
+	withFamily bool
+	withHouse  bool
 }
 
 func NewGamePerson(options ...Option) GamePerson {
-	// need to implement
-	return GamePerson{}
+	gamePerson := GamePerson{}
+	for _, option := range options {
+		option(&gamePerson)
+
+	}
+	return gamePerson
 }
 
 func (p *GamePerson) Name() string {
-	// need to implement
-	return ""
+	return p.name
 }
 
-func (p *GamePerson) X() int {
-	// need to implement
-	return 0
+func (p *GamePerson) X() int32 {
+	return p.x
 }
 
-func (p *GamePerson) Y() int {
-	// need to implement
-	return 0
+func (p *GamePerson) Y() int32 {
+	return p.y
 }
 
-func (p *GamePerson) Z() int {
-	// need to implement
-	return 0
+func (p *GamePerson) Z() int32 {
+	return p.z
 }
 
-func (p *GamePerson) Gold() int {
-	// need to implement
-	return 0
+func (p *GamePerson) Gold() uint32 {
+	return p.gold
 }
 
-func (p *GamePerson) Mana() int {
-	// need to implement
-	return 0
+func (p *GamePerson) Mana() uint16 {
+	return p.mana
 }
 
-func (p *GamePerson) Health() int {
-	// need to implement
-	return 0
+func (p *GamePerson) Health() uint16 {
+	return p.health
 }
 
-func (p *GamePerson) Respect() int {
-	// need to implement
-	return 0
+func (p *GamePerson) Respect() uint8 {
+	return p.respect
 }
 
-func (p *GamePerson) Strength() int {
-	// need to implement
-	return 0
+func (p *GamePerson) Strength() uint8 {
+	return p.strength
 }
 
-func (p *GamePerson) Experience() int {
-	// need to implement
-	return 0
+func (p *GamePerson) Experience() uint8 {
+	return p.experience
 }
 
-func (p *GamePerson) Level() int {
-	// need to implement
-	return 0
+func (p *GamePerson) Level() uint8 {
+	return p.level
 }
 
 func (p *GamePerson) HasHouse() bool {
-	// need to implement
-	return false
+	return p.withHouse
 }
 
 func (p *GamePerson) HasGun() bool {
-	// need to implement
-	return false
+	return p.withGun
 }
 
 func (p *GamePerson) HasFamilty() bool {
-	// need to implement
-	return false
+	return p.withFamily
 }
 
-func (p *GamePerson) Type() int {
-	// need to implement
-	return 0
+func (p *GamePerson) Type() uint8 {
+	return p.personType
 }
 
 func TestGamePerson(t *testing.T) {
 	assert.LessOrEqual(t, unsafe.Sizeof(GamePerson{}), uintptr(64))
 
-	const x, y, z = math.MinInt32, math.MaxInt32, 0
-	const name = "aaaaaaaaaaaaa_bbbbbbbbbbbbb_cccccccccccccc"
-	const personType = BuilderGamePersonType
-	const gold = math.MaxInt32
-	const mana = 1000
-	const health = 1000
-	const respect = 10
-	const strength = 10
-	const experience = 10
-	const level = 10
+	const (
+		x int32 = math.MinInt32
+		y int32 = math.MaxInt32
+		z int32 = 0
+
+		name = "aaaaaaaaaaaaa_bbbbbbbbbbbbb_cccccccccccccc"
+
+		personType uint8 = BuilderGamePersonType
+
+		gold       uint32 = math.MaxInt32
+		mana       uint16 = 1000
+		health     uint16 = 1000
+		respect    uint8  = 10
+		strength   uint8  = 10
+		experience uint8  = 10
+		level      uint8  = 10
+	)
 
 	options := []Option{
 		WithName(name),
