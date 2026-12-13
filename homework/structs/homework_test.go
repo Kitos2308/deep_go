@@ -10,87 +10,6 @@ import (
 
 type Option func(*GamePerson)
 
-func WithName(name string) func(*GamePerson) {
-	return func(person *GamePerson) {
-		person.name = name
-	}
-}
-
-func WithCoordinates(x, y, z int32) func(*GamePerson) {
-	return func(person *GamePerson) {
-		person.x = x
-		person.y = y
-		person.z = z
-	}
-}
-
-func WithGold(gold uint32) func(*GamePerson) {
-	return func(person *GamePerson) {
-		person.gold = gold
-	}
-}
-
-func WithMana(mana uint16) func(*GamePerson) {
-	return func(person *GamePerson) {
-		person.mana = mana
-	}
-}
-
-func WithHealth(health uint16) func(*GamePerson) {
-	return func(person *GamePerson) {
-		person.health = health
-	}
-}
-
-func WithRespect(respect uint8) func(*GamePerson) {
-	return func(person *GamePerson) {
-		person.respect = respect
-	}
-}
-
-func WithStrength(strength uint8) func(*GamePerson) {
-	return func(person *GamePerson) {
-		person.strength = strength
-	}
-}
-
-func WithExperience(experience uint8) func(*GamePerson) {
-	return func(person *GamePerson) {
-		person.experience = experience
-	}
-}
-
-func WithLevel(level uint8) func(*GamePerson) {
-	return func(person *GamePerson) {
-		person.level = level
-	}
-}
-
-func WithHouse() func(*GamePerson) {
-	return func(person *GamePerson) {
-		person.withHouse = true
-	}
-}
-
-func WithGun() func(*GamePerson) {
-	return func(person *GamePerson) {
-		person.withGun = true
-
-	}
-}
-
-func WithFamily() func(*GamePerson) {
-	return func(person *GamePerson) {
-		person.withFamily = true
-	}
-}
-
-func WithType(personType uint8) func(*GamePerson) {
-	return func(person *GamePerson) {
-		person.personType = personType
-	}
-}
-
 const (
 	BuilderGamePersonType = iota
 	BlacksmithGamePersonType
@@ -98,93 +17,132 @@ const (
 )
 
 type GamePerson struct {
-	name string
+	x, y, z int32
+	gold    uint32
 
-	x          int32
-	y          int32
-	z          int32
-	gold       uint32
-	mana       uint16
-	health     uint16
-	respect    uint8
-	strength   uint8
-	experience uint8
-	level      uint8
-
-	personType uint8
-
-	withGun    bool
-	withFamily bool
-	withHouse  bool
+	vitals [3]byte // mana и health по 10 бит
+	stats  [2]byte // четыре характеристики по 4 бита
+	flags  uint8   // тип: биты 0–1; дом, оружие, семья: биты 2–4
+	name   [42]byte
 }
 
-func NewGamePerson(options ...Option) GamePerson {
-	gamePerson := GamePerson{}
-	for _, option := range options {
-		option(&gamePerson)
-
+func WithName(s string) Option {
+	return func(p *GamePerson) {
+		if len(s) > len(p.name) {
+			panic("имя длиннее 42 байт")
+		}
+		copy(p.name[:], s)
 	}
-	return gamePerson
+}
+
+func WithCoordinates(x, y, z int32) Option {
+	return func(p *GamePerson) { p.x, p.y, p.z = x, y, z }
+}
+func WithGold(v uint32) Option {
+	return func(p *GamePerson) { p.gold = v }
+}
+
+func (p *GamePerson) setVitals(mana, health uint16) {
+	if mana > 1000 || health > 1000 {
+		panic("mana и health должны быть в диапазоне 0…1000")
+	}
+	v := uint32(mana) | uint32(health)<<10
+	p.vitals = [3]byte{byte(v), byte(v >> 8), byte(v >> 16)}
+}
+
+func (p *GamePerson) getVitals() (uint16, uint16) {
+	v := uint32(p.vitals[0]) | uint32(p.vitals[1])<<8 | uint32(p.vitals[2])<<16
+	return uint16(v & 0x3ff), uint16((v >> 10) & 0x3ff)
+}
+
+func WithMana(v uint16) Option {
+	return func(p *GamePerson) {
+		_, h := p.getVitals()
+		p.setVitals(v, h)
+	}
+}
+func WithHealth(v uint16) Option {
+	return func(p *GamePerson) {
+		m, _ := p.getVitals()
+		p.setVitals(m, v)
+	}
+}
+
+func (p *GamePerson) setStat(i uint, v uint8) {
+	if v > 10 {
+		panic("характеристика должна быть в диапазоне 0…10")
+	}
+	n := uint16(p.stats[0]) | uint16(p.stats[1])<<8
+	shift := i * 4
+	n = n&^(0xf<<shift) | uint16(v)<<shift
+	p.stats = [2]byte{byte(n), byte(n >> 8)}
+}
+
+func (p *GamePerson) stat(i uint) uint8 {
+	n := uint16(p.stats[0]) | uint16(p.stats[1])<<8
+	return uint8(n >> (i * 4) & 0xf)
+}
+
+func WithRespect(v uint8) Option    { return func(p *GamePerson) { p.setStat(0, v) } }
+func WithStrength(v uint8) Option   { return func(p *GamePerson) { p.setStat(1, v) } }
+func WithExperience(v uint8) Option { return func(p *GamePerson) { p.setStat(2, v) } }
+func WithLevel(v uint8) Option      { return func(p *GamePerson) { p.setStat(3, v) } }
+
+const (
+	typeMask  uint8 = 0b00000011
+	houseBit  uint8 = 1 << 2
+	gunBit    uint8 = 1 << 3
+	familyBit uint8 = 1 << 4
+)
+
+func WithType(v uint8) Option {
+	return func(p *GamePerson) {
+		if v > WarriorGamePersonType {
+			panic("неизвестный тип игрока")
+		}
+		p.flags = p.flags&^typeMask | v
+	}
+}
+func WithHouse() Option  { return func(p *GamePerson) { p.flags |= houseBit } }
+func WithGun() Option    { return func(p *GamePerson) { p.flags |= gunBit } }
+func WithFamily() Option { return func(p *GamePerson) { p.flags |= familyBit } }
+
+func NewGamePerson(options ...Option) GamePerson {
+	var p GamePerson
+	for _, option := range options {
+		option(&p)
+	}
+	return p
 }
 
 func (p *GamePerson) Name() string {
-	return p.name
+	n := 0
+	for n < len(p.name) && p.name[n] != 0 {
+		n++
+	}
+	return string(p.name[:n])
 }
 
-func (p *GamePerson) X() int32 {
-	return p.x
-}
-
-func (p *GamePerson) Y() int32 {
-	return p.y
-}
-
-func (p *GamePerson) Z() int32 {
-	return p.z
-}
-
-func (p *GamePerson) Gold() uint32 {
-	return p.gold
-}
+func (p *GamePerson) X() int32          { return p.x }
+func (p *GamePerson) Y() int32          { return p.y }
+func (p *GamePerson) Z() int32          { return p.z }
+func (p *GamePerson) Gold() uint32      { return p.gold }
+func (p *GamePerson) Respect() uint8    { return p.stat(0) }
+func (p *GamePerson) Strength() uint8   { return p.stat(1) }
+func (p *GamePerson) Experience() uint8 { return p.stat(2) }
+func (p *GamePerson) Level() uint8      { return p.stat(3) }
+func (p *GamePerson) Type() uint8       { return p.flags & typeMask }
+func (p *GamePerson) HasHouse() bool    { return p.flags&houseBit != 0 }
+func (p *GamePerson) HasGun() bool      { return p.flags&gunBit != 0 }
+func (p *GamePerson) HasFamilty() bool  { return p.flags&familyBit != 0 }
 
 func (p *GamePerson) Mana() uint16 {
-	return p.mana
+	m, _ := p.getVitals()
+	return m
 }
-
 func (p *GamePerson) Health() uint16 {
-	return p.health
-}
-
-func (p *GamePerson) Respect() uint8 {
-	return p.respect
-}
-
-func (p *GamePerson) Strength() uint8 {
-	return p.strength
-}
-
-func (p *GamePerson) Experience() uint8 {
-	return p.experience
-}
-
-func (p *GamePerson) Level() uint8 {
-	return p.level
-}
-
-func (p *GamePerson) HasHouse() bool {
-	return p.withHouse
-}
-
-func (p *GamePerson) HasGun() bool {
-	return p.withGun
-}
-
-func (p *GamePerson) HasFamilty() bool {
-	return p.withFamily
-}
-
-func (p *GamePerson) Type() uint8 {
-	return p.personType
+	_, h := p.getVitals()
+	return h
 }
 
 func TestGamePerson(t *testing.T) {
