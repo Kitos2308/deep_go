@@ -39,7 +39,12 @@ func (c *Container) Resolve(name string) (interface{}, error) {
 	for registeredName := range c.constructors {
 		if registeredName == name {
 
-			return c.constructors[name].(func() interface{})(), nil
+			_, ok := c.constructors[name].(func() interface{})
+			if ok {
+				return c.constructors[name].(func() interface{})(), nil
+			} else {
+				return nil, errors.New("type assertion")
+			}
 		}
 	}
 	return nil, errors.New("not found any interface")
